@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <ProductRoot Condition="'$(PdfHost)'=='Panda'">../../panda_desktop</ProductRoot>
+    <ProductRoot Condition="'$(PdfHost)'!='Panda'">../../nomad_desktop</ProductRoot>
+    <Brand Condition="'$(PdfHost)'=='Panda'">Browser</Brand>
+    <Brand Condition="'$(PdfHost)'!='Panda'">NomadBrowser</Brand>
+    <DefineConstants Condition="'$(PdfHost)'=='Panda'">$(DefineConstants);PDF_PANDA</DefineConstants>
+    <AssemblyName>$(Brand).Core.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../PdfProtocol.cs;../LinuxDocumentActivation.cs;$(ProductRoot)/$(Brand).Avalonia.Linux/LinuxActivationMessage.cs" />
+    <ProjectReference Include="$(ProductRoot)/$(Brand).Core/$(Brand).Core.csproj" />
+    <ProjectReference Include="$(ProductRoot)/$(Brand).Resources/$(Brand).Resources.csproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

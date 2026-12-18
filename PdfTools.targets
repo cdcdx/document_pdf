@@ -1,0 +1,44 @@
+<Project>
+  <PropertyGroup>
+    <DefineConstants Condition="$(MSBuildProjectName.StartsWith('Browser.'))">$(DefineConstants);PDF_PANDA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.KernelHost'))">
+    <Compile Include="$(MSBuildThisFileDirectory)PdfProtocol.cs;$(MSBuildThisFileDirectory)PdfCommandHost.cs;$(MSBuildThisFileDirectory)PdfToolsProvider.cs" Link="PdfTools/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- Resolve IntermediateOutputPath after SDK evaluation so each target framework,
+       runtime and host gets its own copy. Always include the generated items, even
+       when the incremental build skips Node. -->
+  <Target Name="_PreparePdfToolsViewer" Condition="$(MSBuildProjectName.EndsWith('.KernelHost'))">
+    <PropertyGroup>
+      <PdfToolsViewerDirectory Condition="'$(PdfToolsViewerDirectory)' == ''">$(MSBuildThisFileDirectory)viewer</PdfToolsViewerDirectory>
+      <_PdfToolsOutput>$(IntermediateOutputPath)PdfTools/$(MSBuildProjectName)</_PdfToolsOutput>
+      <_PdfToolsManifest>$(_PdfToolsOutput)/PdfToolsManifest.g.cs</_PdfToolsManifest>
+      <_PdfToolsAsset>$(_PdfToolsOutput)/PdfTools.Viewer.js.br</_PdfToolsAsset>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PdfToolsSource Include="$(PdfToolsViewerDirectory)/arupa_pdf_*.js" />
+      <Compile Include="$(_PdfToolsManifest)" AutoGen="true" Visible="false" />
+      <EmbeddedResource Include="$(_PdfToolsAsset)" LogicalName="PdfTools.Viewer.js.br" WithCulture="false" />
+      <FileWrites Include="$(_PdfToolsOutput)/viewer.inputs;$(_PdfToolsManifest);$(_PdfToolsAsset)" />
+    </ItemGroup>
+    <!-- Detect removed modules and switches to an older source directory. -->
+    <WriteLinesToFile File="$(_PdfToolsOutput)/viewer.inputs" Lines="$(PdfToolsViewerDirectory);@(_PdfToolsSource)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <Target Name="BuildPdfToolsViewer" BeforeTargets="AssignTargetPaths" DependsOnTargets="_PreparePdfToolsViewer"
+          Condition="$(MSBuildProjectName.EndsWith('.KernelHost')) And '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(MSBuildThisFileFullPath);$(MSBuildThisFileDirectory)build-viewer.mjs;$(_PdfToolsOutput)/viewer.inputs;@(_PdfToolsSource)"
+          Outputs="$(_PdfToolsManifest);$(_PdfToolsAsset)">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)build-viewer.mjs&quot; &quot;$(_PdfToolsOutput)&quot; &quot;$(PdfToolsViewerDirectory)&quot;" />
+  </Target>
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Kernel'))">
+    <Compile Include="$(MSBuildThisFileDirectory)PdfProtocol.cs;$(MSBuildThisFileDirectory)PdfCommandTransport.cs" Link="PdfTools/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.Contains('.Avalonia'))">
+    <Compile Include="$(MSBuildThisFileDirectory)MainWindow.PdfTools.cs" Link="PdfTools/%(Filename)%(Extension)" />
+    <Compile Condition="$(MSBuildProjectName.EndsWith('.Linux'))" Include="$(MSBuildThisFileDirectory)LinuxDocumentActivation.cs" Link="PdfTools/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Resources'))">
+    <Compile Include="$(MSBuildThisFileDirectory)PdfPreviewStatusPage.cs" Link="Preview/PdfPreviewStatusPage.cs" />
+  </ItemGroup>
+</Project>
